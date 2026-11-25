@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    库存变动记录 Mapper XML
+    对应接口: com.farm.product.mapper.StockRecordMapper
+    实体类: com.farm.product.entity.StockRecord
+    功能: 出入库记录查询、新增、按日期范围统计
+-->
+<mapper namespace="com.farm.product.mapper.StockRecordMapper">
+
+    <!-- 库存记录结果映射，包含产品名称 -->
+    <resultMap id="StockRecordResultMap" type="com.farm.product.entity.StockRecord">
+        <id column="id" property="id"/>
+        <result column="product_id" property="productId"/>
+        <result column="type" property="type"/>
+        <result column="quantity" property="quantity"/>
+        <result column="operator" property="operator"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="productName" property="productName"/>
+    </resultMap>
+
+    <!-- 分页查询库存变动记录（支持多条件筛选） -->
+    <select id="findList" resultMap="StockRecordResultMap">
+        SELECT sr.*, p.name as productName
+        FROM stock_record sr
+        LEFT JOIN product p ON sr.product_id = p.id
+        WHERE 1=1
+        <if test="productName != null and productName != ''">
+            AND p.name LIKE CONCAT('%', #{productName}, '%')
+        </if>
+        <if test="type != null">
+            AND sr.type = #{type}
+        </if>
+        <if test="startTime != null and startTime != ''">
+            AND sr.create_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            AND sr.create_time &lt;= #{endTime}
+        </if>
+        ORDER BY sr.create_time DESC
+    </select>
+
+    <!-- 新增库存变动记录 -->
+    <insert id="insert" parameterType="com.farm.product.entity.StockRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stock_record (product_id, type, quantity, operator, remark, create_time)
+        VALUES (#{productId}, #{type}, #{quantity}, #{operator}, #{remark}, NOW())
+    </insert>
+
+    <!-- 按日期范围统计库存变动 -->
+    <select id="countByDateRange" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m-%d') as date, type, SUM(quantity) as total
+        FROM stock_record
+        WHERE create_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+          AND create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d'), type
+        ORDER BY date
+    </select>
+
+</mapper>

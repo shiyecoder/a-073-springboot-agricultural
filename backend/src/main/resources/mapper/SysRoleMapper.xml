@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    系统角色 Mapper XML
+    对应接口: com.farm.product.mapper.SysRoleMapper
+    实体类: com.farm.product.entity.SysRole
+    功能: 角色增删改查、列表筛选
+-->
+<mapper namespace="com.farm.product.mapper.SysRoleMapper">
+
+    <!-- 分页查询角色列表（支持角色名模糊筛选） -->
+    <select id="findList" resultType="com.farm.product.entity.SysRole">
+        SELECT * FROM sys_role
+        WHERE 1=1
+        <if test="roleName != null and roleName != ''">
+            AND role_name LIKE CONCAT('%', #{roleName}, '%')
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据ID查询角色 -->
+    <select id="findById" resultType="com.farm.product.entity.SysRole">
+        SELECT * FROM sys_role WHERE id = #{id}
+    </select>
+
+    <!-- 查询所有角色 -->
+    <select id="findAll" resultType="com.farm.product.entity.SysRole">
+        SELECT * FROM sys_role ORDER BY create_time ASC
+    </select>
+
+    <!-- 新增角色 -->
+    <insert id="insert" parameterType="com.farm.product.entity.SysRole" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role (role_name, role_key, description, create_time, update_time)
+        VALUES (#{roleName}, #{roleKey}, #{description}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新角色信息 -->
+    <update id="update" parameterType="com.farm.product.entity.SysRole">
+        UPDATE sys_role
+        SET role_name = #{roleName}, role_key = #{roleKey}, description = #{description}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除角色 -->
+    <delete id="deleteById">
+        DELETE FROM sys_role WHERE id = #{id}
+    </delete>
+
+</mapper>

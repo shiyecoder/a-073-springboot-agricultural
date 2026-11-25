@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    销售订单明细 Mapper XML
+    对应接口: com.farm.product.mapper.SaleOrderItemMapper
+    实体类: com.farm.product.entity.SaleOrderItem
+    功能: 订单明细查询、新增、按订单删除
+-->
+<mapper namespace="com.farm.product.mapper.SaleOrderItemMapper">
+
+    <!-- 根据订单ID查询订单明细列表 -->
+    <select id="findByOrderId" resultType="com.farm.product.entity.SaleOrderItem">
+        SELECT * FROM sale_order_item WHERE order_id = #{orderId}
+    </select>
+
+    <!-- 新增订单明细 -->
+    <insert id="insert" parameterType="com.farm.product.entity.SaleOrderItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sale_order_item (order_id, product_id, product_name, price, quantity, subtotal)
+        VALUES (#{orderId}, #{productId}, #{productName}, #{price}, #{quantity}, #{subtotal})
+    </insert>
+
+    <!-- 根据订单ID删除该订单所有明细 -->
+    <delete id="deleteByOrderId">
+        DELETE FROM sale_order_item WHERE order_id = #{orderId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    农产品 Mapper XML
+    对应接口: com.farm.product.mapper.ProductMapper
+    实体类: com.farm.product.entity.Product
+    功能: 产品增删改查、关联分类名称、统计
+-->
+<mapper namespace="com.farm.product.mapper.ProductMapper">
+
+    <!-- 产品结果映射，包含分类名称 -->
+    <resultMap id="ProductResultMap" type="com.farm.product.entity.Product">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="image" property="image"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="origin" property="origin"/>
+        <result column="price" property="price"/>
+        <result column="unit" property="unit"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="categoryName" property="categoryName"/>
+    </resultMap>
+
+    <!-- 分页查询产品列表（支持多条件筛选） -->
+    <select id="findList" resultMap="ProductResultMap">
+        SELECT p.*, c.name as categoryName
+        FROM product p
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE 1=1
+        <if test="name != null and name != ''">
+            AND p.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="origin != null and origin != ''">
+            AND p.origin LIKE CONCAT('%', #{origin}, '%')
+        </if>
+        <if test="status != null">
+            AND p.status = #{status}
+        </if>
+        ORDER BY p.create_time DESC
+    </select>
+
+    <!-- 根据ID查询产品（关联分类表获取分类名称） -->
+    <select id="findById" resultMap="ProductResultMap">
+        SELECT p.*, c.name as categoryName
+        FROM product p
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE p.id = #{id}
+    </select>
+
+    <!-- 查询所有产品（仅上架状态） -->
+    <select id="findAll" resultType="com.farm.product.entity.Product">
+        SELECT * FROM product WHERE status = 1 ORDER BY create_time DESC
+    </select>
+
+    <!-- 新增产品 -->
+    <insert id="insert" parameterType="com.farm.product.entity.Product" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product (name, image, category_id, origin, price, unit, description, status, create_time, update_time)
+        VALUES (#{name}, #{image}, #{categoryId}, #{origin}, #{price}, #{unit}, #{description}, #{status}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新产品信息 -->
+    <update id="update" parameterType="com.farm.product.entity.Product">
+        UPDATE product
+        SET name = #{name}, image = #{image}, category_id = #{categoryId}, origin = #{origin},
+            price = #{price}, unit = #{unit}, description = #{description}, status = #{status}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除产品 -->
+    <delete id="deleteById">
+        DELETE FROM product WHERE id = #{id}
+    </delete>
+
+    <!-- 统计指定分类下的产品数量 -->
+    <select id="countByCategory" resultType="int">
+        SELECT COUNT(*) FROM product WHERE category_id = #{categoryId}
+    </select>
+
+    <!-- 统计产品总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM product
+    </select>
+
+</mapper>

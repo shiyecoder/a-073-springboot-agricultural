@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    农产品分类 Mapper XML
+    对应接口: com.farm.product.mapper.ProductCategoryMapper
+    实体类: com.farm.product.entity.ProductCategory
+    功能: 分类增删改查、统计分类下产品数量
+-->
+<mapper namespace="com.farm.product.mapper.ProductCategoryMapper">
+
+    <!-- 分页查询分类列表（支持分类名模糊筛选） -->
+    <select id="findList" resultType="com.farm.product.entity.ProductCategory">
+        SELECT * FROM product_category
+        WHERE 1=1
+        <if test="name != null and name != ''">
+            AND name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <!-- 根据ID查询分类 -->
+    <select id="findById" resultType="com.farm.product.entity.ProductCategory">
+        SELECT * FROM product_category WHERE id = #{id}
+    </select>
+
+    <!-- 查询所有分类 -->
+    <select id="findAll" resultType="com.farm.product.entity.ProductCategory">
+        SELECT * FROM product_category ORDER BY sort_order ASC
+    </select>
+
+    <!-- 新增分类 -->
+    <insert id="insert" parameterType="com.farm.product.entity.ProductCategory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO product_category (name, image, description, sort_order, create_time, update_time)
+        VALUES (#{name}, #{image}, #{description}, #{sortOrder}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新分类信息 -->
+    <update id="update" parameterType="com.farm.product.entity.ProductCategory">
+        UPDATE product_category
+        SET name = #{name}, image = #{image}, description = #{description}, sort_order = #{sortOrder}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除分类 -->
+    <delete id="deleteById">
+        DELETE FROM product_category WHERE id = #{id}
+    </delete>
+
+    <!-- 统计该分类下的产品数量 -->
+    <select id="countProducts" resultType="int">
+        SELECT COUNT(*) FROM product WHERE category_id = #{categoryId}
+    </select>
+
+</mapper>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    库存 Mapper XML
+    对应接口: com.farm.product.mapper.StockMapper
+    实体类: com.farm.product.entity.Stock
+    功能: 库存增删改查、预警统计、关联产品与分类
+-->
+<mapper namespace="com.farm.product.mapper.StockMapper">
+
+    <!-- 库存结果映射，包含产品名、产品图、分类名 -->
+    <resultMap id="StockResultMap" type="com.farm.product.entity.Stock">
+        <id column="id" property="id"/>
+        <result column="product_id" property="productId"/>
+        <result column="quantity" property="quantity"/>
+        <result column="unit" property="unit"/>
+        <result column="warning_threshold" property="warningThreshold"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="productName" property="productName"/>
+        <result column="productImage" property="productImage"/>
+        <result column="categoryName" property="categoryName"/>
+    </resultMap>
+
+    <!-- 分页查询库存列表（支持产品名、分类筛选） -->
+    <select id="findList" resultMap="StockResultMap">
+        SELECT s.*, p.name as productName, p.image as productImage, c.name as categoryName
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE 1=1
+        <if test="productName != null and productName != ''">
+            AND p.name LIKE CONCAT('%', #{productName}, '%')
+        </if>
+        <if test="categoryId != null">
+            AND p.category_id = #{categoryId}
+        </if>
+        ORDER BY s.update_time DESC
+    </select>
+
+    <!-- 根据产品ID查询库存（关联产品表） -->
+    <select id="findByProductId" resultMap="StockResultMap">
+        SELECT s.*, p.name as productName, p.image as productImage, c.name as categoryName
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        LEFT JOIN product_category c ON p.category_id = c.id
+        WHERE s.product_id = #{productId}
+    </select>
+
+    <!-- 新增库存记录 -->
+    <insert id="insert" parameterType="com.farm.product.entity.Stock" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stock (product_id, quantity, unit, warning_threshold, update_time)
+        VALUES (#{productId}, #{quantity}, #{unit}, #{warningThreshold}, NOW())
+    </insert>
+
+    <!-- 更新库存信息 -->
+    <update id="update" parameterType="com.farm.product.entity.Stock">
+        UPDATE stock
+        <set>
+            quantity = #{quantity},
+            warning_threshold = #{warningThreshold},
+            update_time = NOW(),
+            <if test="unit != null">
+                unit = #{unit},
+            </if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计库存预警数量（库存数量小于预警阈值的记录数） -->
+    <select id="countWarning" resultType="int">
+        SELECT COUNT(*) FROM stock WHERE quantity &lt; warning_threshold
+    </select>
+
+    <!-- 查询库存预警列表 -->
+    <select id="findWarningList" resultMap="StockResultMap">
+        SELECT s.*, p.name as productName
+        FROM stock s
+        LEFT JOIN product p ON s.product_id = p.id
+        WHERE s.quantity &lt; s.warning_threshold
+        ORDER BY s.quantity ASC
+    </select>
+
+    <!-- 根据产品ID删除库存记录 -->
+    <delete id="deleteByProductId">
+        DELETE FROM stock WHERE product_id = #{productId}
+    </delete>
+
+</mapper>

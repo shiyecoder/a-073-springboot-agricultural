@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    系统菜单 Mapper XML
+    对应接口: com.farm.product.mapper.SysMenuMapper
+    实体类: com.farm.product.entity.SysMenu
+    功能: 菜单增删改查、按角色查询菜单、删除子菜单
+-->
+<mapper namespace="com.farm.product.mapper.SysMenuMapper">
+
+    <!-- 查询所有菜单（仅启用状态） -->
+    <select id="findAll" resultType="com.farm.product.entity.SysMenu">
+        SELECT * FROM sys_menu WHERE status = 1 ORDER BY sort_order ASC
+    </select>
+
+    <!-- 根据角色ID查询该角色拥有的菜单 -->
+    <select id="findByRoleId" resultType="com.farm.product.entity.SysMenu">
+        SELECT m.*
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId} AND m.status = 1
+        ORDER BY m.sort_order ASC
+    </select>
+
+    <!-- 根据ID查询菜单 -->
+    <select id="findById" resultType="com.farm.product.entity.SysMenu">
+        SELECT * FROM sys_menu WHERE id = #{id}
+    </select>
+
+    <!-- 新增菜单 -->
+    <insert id="insert" parameterType="com.farm.product.entity.SysMenu" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_menu (parent_id, menu_name, path, component, icon, sort_order, menu_type, status, visible, create_time, update_time)
+        VALUES (#{parentId}, #{menuName}, #{path}, #{component}, #{icon}, #{sortOrder}, #{menuType}, #{status}, #{visible}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新菜单信息 -->
+    <update id="update" parameterType="com.farm.product.entity.SysMenu">
+        UPDATE sys_menu
+        SET parent_id = #{parentId}, menu_name = #{menuName}, path = #{path}, component = #{component},
+            icon = #{icon}, sort_order = #{sortOrder}, menu_type = #{menuType}, status = #{status},
+            visible = #{visible}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除菜单 -->
+    <delete id="deleteById">
+        DELETE FROM sys_menu WHERE id = #{id}
+    </delete>
+
+    <!-- 根据父级ID删除子菜单 -->
+    <delete id="deleteByParentId">
+        DELETE FROM sys_menu WHERE parent_id = #{parentId}
+    </delete>
+
+</mapper>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    销售订单 Mapper XML
+    对应接口: com.farm.product.mapper.SaleOrderMapper
+    实体类: com.farm.product.entity.SaleOrder
+    功能: 订单增删改查、销售额统计、销量排行
+-->
+<mapper namespace="com.farm.product.mapper.SaleOrderMapper">
+
+    <!-- 分页查询订单列表（支持多条件筛选） -->
+    <select id="findList" resultType="com.farm.product.entity.SaleOrder">
+        SELECT * FROM sale_order
+        WHERE 1=1
+        <if test="orderNo != null and orderNo != ''">
+            AND order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+        <if test="customerName != null and customerName != ''">
+            AND customer_name LIKE CONCAT('%', #{customerName}, '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="startTime != null and startTime != ''">
+            AND create_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            AND create_time &lt;= #{endTime}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据ID查询订单 -->
+    <select id="findById" resultType="com.farm.product.entity.SaleOrder">
+        SELECT * FROM sale_order WHERE id = #{id}
+    </select>
+
+    <!-- 新增订单 -->
+    <insert id="insert" parameterType="com.farm.product.entity.SaleOrder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sale_order (order_no, customer_name, total_amount, status, remark, create_time, update_time)
+        VALUES (#{orderNo}, #{customerName}, #{totalAmount}, #{status}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <!-- 更新订单信息 -->
+    <update id="update" parameterType="com.farm.product.entity.SaleOrder">
+        UPDATE sale_order
+        SET order_no = #{orderNo}, customer_name = #{customerName}, total_amount = #{totalAmount},
+            status = #{status}, remark = #{remark}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除订单 -->
+    <delete id="deleteById">
+        DELETE FROM sale_order WHERE id = #{id}
+    </delete>
+
+    <!-- 统计订单总数 -->
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM sale_order
+    </select>
+
+    <!-- 统计订单总金额（排除已取消订单 status=3） -->
+    <select id="sumTotalAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM sale_order WHERE status != 3
+    </select>
+
+    <!-- 按日期统计销售额 -->
+    <select id="salesByDate" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m-%d') as date, SUM(total_amount) as amount
+        FROM sale_order
+        WHERE status != 3
+          AND create_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+          AND create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <!-- 按月统计销售额 -->
+    <select id="salesByMonth" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m') as month, SUM(total_amount) as amount
+        FROM sale_order
+        WHERE status != 3
+          AND create_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+          AND create_time &lt;= CONCAT(#{endDate}, ' 23:59:59')
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ORDER BY month
+    </select>
+
+    <!-- 查询销量前N的产品 -->
+    <select id="topProducts" resultType="java.util.Map">
+        SELECT p.name, SUM(oi.subtotal) as amount
+        FROM sale_order_item oi
+        INNER JOIN sale_order o ON oi.order_id = o.id
+        INNER JOIN product p ON oi.product_id = p.id
+        WHERE o.status != 3
+        GROUP BY oi.product_id, p.name
+        ORDER BY amount DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

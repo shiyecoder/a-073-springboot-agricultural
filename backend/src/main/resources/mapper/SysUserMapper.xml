@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+    系统用户 Mapper XML
+    对应接口: com.farm.product.mapper.SysUserMapper
+    实体类: com.farm.product.entity.SysUser
+    功能: 用户增删改查、密码/头像更新、关联角色查询
+-->
+<mapper namespace="com.farm.product.mapper.SysUserMapper">
+
+    <!-- 用户结果映射，包含角色名称（来自 sys_role 表关联） -->
+    <resultMap id="SysUserResultMap" type="com.farm.product.entity.SysUser">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar" property="avatar"/>
+        <result column="phone" property="phone"/>
+        <result column="status" property="status"/>
+        <result column="role_id" property="roleId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="roleName" property="roleName"/>
+    </resultMap>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="findByUsername" resultType="com.farm.product.entity.SysUser">
+        SELECT * FROM sys_user WHERE username = #{username}
+    </select>
+
+    <!-- 根据ID查询用户（关联角色表获取角色名称） -->
+    <select id="findById" resultMap="SysUserResultMap">
+        SELECT u.*, r.role_name as roleName
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE u.id = #{id}
+    </select>
+
+    <!-- 分页查询用户列表（支持多条件筛选） -->
+    <select id="findList" resultMap="SysUserResultMap">
+        SELECT u.*, r.role_name as roleName
+        FROM sys_user u
+        LEFT JOIN sys_role r ON u.role_id = r.id
+        WHERE 1=1
+        <if test="username != null and username != ''">
+            AND u.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND u.phone LIKE CONCAT('%', #{phone}, '%')
+        </if>
+        <if test="roleId != null">
+            AND u.role_id = #{roleId}
+        </if>
+        <if test="status != null">
+            AND u.status = #{status}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 新增用户 -->
+    <insert id="insert" parameterType="com.farm.product.entity.SysUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (username, password, nickname, avatar, phone, status, role_id, create_time)
+        VALUES (#{username}, #{password}, #{nickname}, #{avatar}, #{phone}, #{status}, #{roleId}, NOW())
+    </insert>
+
+    <!-- 更新用户信息（动态更新） -->
+    <update id="update" parameterType="com.farm.product.entity.SysUser">
+        UPDATE sys_user
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 修改密码 -->
+    <update id="updatePassword">
+        UPDATE sys_user SET password = #{password}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新头像 -->
+    <update id="updateAvatar">
+        UPDATE sys_user SET avatar = #{avatar}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除用户 -->
+    <delete id="deleteById">
+        DELETE FROM sys_user WHERE id = #{id}
+    </delete>
+
+</mapper>
